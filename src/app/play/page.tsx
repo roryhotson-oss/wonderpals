@@ -5,8 +5,13 @@ import { loadState } from "@/lib/state";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlayPage() {
-  const adult = await getSessionAdult();
+export default async function PlayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ s?: string; demo?: string }>;
+}) {
+  const { s, demo } = await searchParams;
+  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
   if (!adult) redirect("/signin?next=/play");
   const state = await loadState(adult);
   return <PlayClient initial={state} />;

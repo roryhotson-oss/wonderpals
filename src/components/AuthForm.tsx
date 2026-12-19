@@ -1,16 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
+import { completeClientAuth } from "@/components/SessionBridge";
 
-export function AuthForm({ next }: { next: string }) {
-  const router = useRouter();
+export function AuthForm({ next, demoError }: { next: string; demoError?: boolean }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(demoError ? "The demo took a moment to wake up — tap Open demo instantly below." : "");
   const [loading, setLoading] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -20,19 +19,19 @@ export function AuthForm({ next }: { next: string }) {
     try {
       const response = await fetch("/api/auth", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode, name, email, password }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as { error?: string; token?: string };
       if (!response.ok) {
         setError(data.error ?? "Could not sign in");
+        setLoading(false);
         return;
       }
-      router.push(next || "/dashboard");
-      router.refresh();
+      await completeClientAuth(next || "/dashboard", data.token);
     } catch {
       setError("Could not connect. Please try again.");
-    } finally {
       setLoading(false);
     }
   }
@@ -44,25 +43,25 @@ export function AuthForm({ next }: { next: string }) {
     setError("");
   }
 
-  async function openDemo() {
+  async function openDemo(target: string) {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch("/api/auth", {
+      const response = await fetch("/api/auth/demo", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "login", email: DEMO_EMAIL, password: DEMO_PASSWORD }),
+        body: JSON.stringify({ next: target }),
       });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
+      const data = (await response.json()) as { ok?: boolean; token?: string; next?: string; error?: string };
+      if (!response.ok || !data.ok) {
         setError(data.error ?? "Demo could not open. Please try again.");
+        setLoading(false);
         return;
       }
-      router.push(next || "/play");
-      router.refresh();
+      await completeClientAuth(data.next ?? target, data.token);
     } catch {
       setError("Demo could not open. Check your connection and try again.");
-    } finally {
       setLoading(false);
     }
   }
@@ -71,7 +70,12 @@ export function AuthForm({ next }: { next: string }) {
     <div className="glass-card w-full max-w-lg p-7 sm:p-9">
       <div className="mb-6 flex rounded-full bg-[#f1ecff] p-1">
         {(["login", "signup"] as const).map((option) => (
-          <button key={option} className={`tab-btn flex-1 ${mode === option ? "active" : ""}`} onClick={() => { setMode(option); setError(""); }}>
+          <button
+            type="button"
+            key={option}
+            className={`tab-btn flex-1 ${mode === option ? "active" : ""}`}
+            onClick={() => { setMode(option); setError(""); }}
+          >
             {option === "login" ? "Sign in" : "Create account"}
           </button>
         ))}
@@ -94,13 +98,20 @@ export function AuthForm({ next }: { next: string }) {
           <input id="password" className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "login" ? "current-password" : "new-password"} />
         </div>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p>}
-        <button className="btn btn-primary w-full text-base" disabled={loading}>{loading ? "Opening your family space…" : mode === "login" ? "🔑 Sign in" : "✨ Create account"}</button>
+        <button type="submit" className="btn btn-primary w-full text-base" disabled={loading}>
+          {loading ? "Opening your family space…" : mode === "login" ? "🔑 Sign in" : "✨ Create account"}
+        </button>
       </form>
       <div className="divider my-6" />
-      <button className="btn btn-sunny w-full text-base" onClick={openDemo} disabled={loading}>
-        {loading ? "Opening demo…" : "🚀 Open demo instantly"}
-      </button>
-      <button className="btn btn-soft mt-2 w-full" onClick={useDemo}>🎁 Fill demo credentials instead</button>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" className="btn btn-sunny w-full text-sm" onClick={() => openDemo("/play")} disabled={loading}>
+          {loading ? "Opening…" : "🚀 Open Kid Demo"}
+        </button>
+        <button type="button" className="btn btn-soft w-full text-sm" onClick={() => openDemo("/dashboard")} disabled={loading}>
+          {loading ? "Opening…" : "🛡️ Parent Demo"}
+        </button>
+      </div>
+      <button type="button" className="btn btn-outline mt-2 w-full btn-sm" onClick={useDemo}>🎁 Fill demo credentials instead</button>
       <p className="mt-3 text-center text-xs muted">Demo: {DEMO_EMAIL} / {DEMO_PASSWORD}</p>
     </div>
   );

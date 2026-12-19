@@ -6,10 +6,16 @@ import { loadState } from "@/lib/state";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewItemPage({ params }: { params: Promise<{ entity: string }> }) {
-  const { entity } = await params;
+export default async function NewItemPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ entity: string }>;
+  searchParams: Promise<{ s?: string; demo?: string }>;
+}) {
+  const [{ entity }, { s, demo }] = await Promise.all([params, searchParams]);
   if (!isEntity(entity)) notFound();
-  const adult = await getSessionAdult();
+  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
   if (!adult) redirect(`/signin?next=/manage/${entity}/new`);
   const state = await loadState(adult);
   return <ManageForm entity={entity} characters={state.characters} />;

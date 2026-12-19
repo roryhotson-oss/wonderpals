@@ -1,16 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { clearFallbackSession } from "@/components/SessionBridge";
 
 export function SignOutButton() {
-  const router = useRouter();
   return (
     <button
+      type="button"
       className="btn btn-outline btn-sm"
       onClick={async () => {
-        await fetch("/api/auth", { method: "DELETE" });
-        router.push("/");
-        router.refresh();
+        try {
+          await fetch("/api/auth", { method: "DELETE", credentials: "include" });
+        } finally {
+          clearFallbackSession();
+          window.location.assign("/");
+        }
       }}
     >
       Sign out

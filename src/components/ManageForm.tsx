@@ -15,6 +15,7 @@ import {
   type SubjectId,
 } from "@/lib/constants";
 import { ENTITY_LABELS } from "@/lib/manage";
+import { withFallbackParam } from "@/components/SessionBridge";
 
 const CHARACTER_IMAGES = [
   "/characters/buster.jpg",
@@ -76,7 +77,7 @@ export function ManageForm({ entity, item, characters }: { entity: EntityKind; i
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not save");
-      router.push(`/manage/${entity}`);
+      router.push(withFallbackParam(`/manage/${entity}`));
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save");

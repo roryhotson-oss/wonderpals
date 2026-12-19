@@ -4,11 +4,15 @@ import { getSessionAdult } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; demo?: string }>;
+}) {
   const adult = await getSessionAdult();
-  const { next } = await searchParams;
-  if (adult) redirect(next || "/dashboard");
-  const safeNext = next?.startsWith("/") ? next : "/dashboard";
+  const { next, demo } = await searchParams;
+  const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  if (adult) redirect(safeNext);
   return (
     <main className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 lg:grid-cols-2 lg:py-20">
       <div className="hidden lg:block">
@@ -25,7 +29,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
       <div className="flex justify-center">
-        <AuthForm next={safeNext} />
+        <AuthForm next={safeNext} demoError={demo === "error"} />
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DemoButton } from "@/components/DemoButton";
 import { ensureSeed } from "@/lib/seed";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { STAGES, SUBJECTS } from "@/lib/constants";
@@ -27,7 +28,8 @@ export default async function HomePage() {
               Talk out loud, choose a lovable character, solve maths and English puzzles, and explore big questions — all tuned to your child&apos;s age and protected by grown-up switches.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/api/auth/demo?next=/play" className="btn btn-primary text-base">🚀 Start the demo</Link>
+              <DemoButton next="/play" className="btn btn-primary text-base">🚀 Start the Kid Demo</DemoButton>
+              <DemoButton next="/dashboard" className="btn btn-sunny text-base">🛡️ Try Parent Dashboard</DemoButton>
               <Link href="/#features" className="btn btn-outline text-base">See how it works</Link>
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-slate-600">
@@ -138,7 +140,10 @@ export default async function HomePage() {
           <div className="absolute -bottom-16 -right-8 h-56 w-56 rounded-full bg-white/10" />
           <h2 className="font-display relative text-4xl sm:text-5xl">Ready for a big question?</h2>
           <p className="relative mx-auto mt-4 max-w-xl text-purple-100">Sign in as a grown-up, set the switches, then hand the screen to your explorer.</p>
-          <Link href="/api/auth/demo?next=/play" className="btn btn-sunny relative mt-7 text-base">✨ Try WonderPals now</Link>
+          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
+            <DemoButton next="/play" className="btn btn-sunny text-base">✨ Try WonderPals now</DemoButton>
+            <DemoButton next="/dashboard" className="btn btn-soft text-base">🛡️ Open Parent Demo</DemoButton>
+          </div>
         </div>
       </section>
     </main>

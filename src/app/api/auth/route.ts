@@ -8,9 +8,11 @@ import { eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const adult = await getSessionAdult();
-  return Response.json({ adult });
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const cookieOnly = url.searchParams.get("cookieOnly") === "1";
+  const adult = await getSessionAdult({ cookieOnly });
+  return Response.json({ adult }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -31,15 +33,15 @@ export async function POST(request: Request) {
         .onConflictDoNothing({ target: adultUsers.email })
         .returning();
       if (!adult) return Response.json({ error: "An account with this email already exists." }, { status: 409 });
-      await createSession(adult.id);
-      return Response.json({ ok: true, adult: { id: adult.id, name: adult.name, email: adult.email } });
+      const token = await createSession(adult.id);
+      return Response.json({ ok: true, token, adult: { id: adult.id, name: adult.name, email: adult.email } });
     }
     const [adult] = await db.select().from(adultUsers).where(eq(adultUsers.email, email)).limit(1);
     if (!adult || !verifyPassword(password, adult.passwordHash)) {
       return Response.json({ error: "Email or password is incorrect." }, { status: 401 });
     }
-    await createSession(adult.id);
-    return Response.json({ ok: true, adult: { id: adult.id, name: adult.name, email: adult.email } });
+    const token = await createSession(adult.id);
+    return Response.json({ ok: true, token, adult: { id: adult.id, name: adult.name, email: adult.email } });
   } catch {
     return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
