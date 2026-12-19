@@ -1,0 +1,15 @@
+{
+  "name": "WonderPals — Safe AI Learning Pals",
+  "short_name": "WonderPals",
+  "description": "Voice-first AI learning companion for kids ages 5–15 with parent controls.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f7ff",
+  "theme_color": "#7c5ce0",
+  "icons": [
+    { "src": "/characters/buster.jpg", "sizes": "900x900", "type": "image/jpeg", "purpose": "any" },
+    { "src": "/characters/buster.jpg", "sizes": "900x900", "type": "image/jpeg", "purpose": "maskable" }
+  ]
+}
