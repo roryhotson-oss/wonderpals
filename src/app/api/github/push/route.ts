@@ -6,7 +6,7 @@ const execFileAsync = promisify(execFile);
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_OWNER = "roryhotson";
+const DEFAULT_OWNER = "roryhotson-oss";
 const DEFAULT_REPO = "wonderpals";
 
 function cleanSegment(value: unknown, fallback: string): string {
