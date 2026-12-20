@@ -16,7 +16,7 @@ type PushResult = {
 };
 
 export function DeployClient({ envTokenConfigured }: { envTokenConfigured: boolean }) {
-  const [owner, setOwner] = useState("roryhotson");
+  const [owner, setOwner] = useState("roryhotson-oss");
   const [repo, setRepo] = useState("wonderpals");
   const [token, setToken] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
@@ -56,7 +56,17 @@ export function DeployClient({ envTokenConfigured }: { envTokenConfigured: boole
           <span className="chip">📦 GitHub · Vercel · Android APK</span>
           <h1 className="font-display mt-3 text-4xl">Push to GitHub &amp; Deploy</h1>
           <p className="mt-2 muted">
-            Pre-configured for <strong className="text-slate-700">github.com/roryhotson/wonderpals</strong> on branch <code className="rounded bg-purple-50 px-1.5 py-0.5 text-purple-700">main</code>.
+            Pre-configured for{" "}
+            <a
+              href="https://github.com/roryhotson-oss?tab=repositories"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-purple-700 underline"
+            >
+              github.com/roryhotson-oss
+            </a>{" "}
+            / <strong className="text-slate-700">{repo || "wonderpals"}</strong> on branch{" "}
+            <code className="rounded bg-purple-50 px-1.5 py-0.5 text-purple-700">main</code>.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -83,7 +93,7 @@ export function DeployClient({ envTokenConfigured }: { envTokenConfigured: boole
                   className="input"
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  placeholder="roryhotson"
+                  placeholder="roryhotson-oss"
                   required
                 />
               </div>
@@ -179,7 +189,7 @@ export function DeployClient({ envTokenConfigured }: { envTokenConfigured: boole
             )}
 
             <button type="submit" disabled={loading} className="btn btn-primary w-full text-base">
-              {loading ? "⏳ Pushing to GitHub…" : `🚀 Push to GitHub (${owner || "roryhotson"}/${repo || "wonderpals"})`}
+              {loading ? "⏳ Pushing to GitHub…" : `🚀 Push to GitHub (${owner || "roryhotson-oss"}/${repo || "wonderpals"})`}
             </button>
           </form>
         </section>

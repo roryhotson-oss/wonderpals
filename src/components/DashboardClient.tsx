@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { AppLink } from "@/components/AppLink";
 import { isCookieBlockedMode } from "@/components/SessionBridge";
 import { useState } from "react";
@@ -82,6 +83,7 @@ export function DashboardClient({ initial }: { initial: AppState }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="#ai-models" className="btn btn-soft btn-sm">🤖 AI models</a>
+          <Link href="/deploy" className="btn btn-outline btn-sm">📦 Push to GitHub</Link>
           <AppLink href="/play" className="btn btn-primary btn-sm">🎮 Open kid zone</AppLink>
           <AppLink href="/manage/kids" className="btn btn-outline btn-sm">⚙️ Manage items</AppLink>
         </div>

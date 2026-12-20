@@ -182,9 +182,13 @@ export async function POST(request: Request) {
       vercelDeployUrl,
     });
   } catch (cause) {
-    const rawMsg = cause instanceof Error ? cause.message : "Git push failed";
+    const errObj = cause as { message?: string; stderr?: string };
+    const rawMsg = [errObj?.stderr, errObj?.message].filter(Boolean).join(" — ") || "Git push failed";
     // Scrub any accidental header text just in case
-    const safeMsg = rawMsg.replace(/basic\s+[A-Za-z0-9+/=]+/gi, "[redacted]").slice(0, 300);
+    const safeMsg = rawMsg
+      .replace(/basic\s+[A-Za-z0-9+/=]+/gi, "[redacted]")
+      .replace(/gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+/g, "[redacted]")
+      .slice(0, 350);
     return NextResponse.json(
       { error: `Git push failed: ${safeMsg}` },
       { status: 500 },
