@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
+import { isCookieBlockedMode } from "@/components/SessionBridge";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -57,7 +58,9 @@ export function DashboardClient({ initial }: { initial: AppState }) {
       const item = data.item;
       setKids((previous) => previous.map((entry) => (entry.id === item.id ? { ...entry, ...item } : entry)));
       setNotice("Settings saved ✔");
-      router.refresh();
+      if (!isCookieBlockedMode()) {
+        router.refresh();
+      }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not save");
     } finally {
@@ -78,8 +81,9 @@ export function DashboardClient({ initial }: { initial: AppState }) {
           <p className="mt-2 muted">Everything your explorer does is stored here. Switch features on or off at any time.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/play" className="btn btn-primary btn-sm">🎮 Open kid zone</Link>
-          <Link href="/manage/kids" className="btn btn-outline btn-sm">⚙️ Manage items</Link>
+          <a href="#ai-models" className="btn btn-soft btn-sm">🤖 AI models</a>
+          <AppLink href="/play" className="btn btn-primary btn-sm">🎮 Open kid zone</AppLink>
+          <AppLink href="/manage/kids" className="btn btn-outline btn-sm">⚙️ Manage items</AppLink>
         </div>
       </div>
 
@@ -96,7 +100,7 @@ export function DashboardClient({ initial }: { initial: AppState }) {
         <aside className="glass-card h-fit p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl">Profiles</h2>
-            <Link href="/manage/kids/new" className="btn btn-soft btn-sm">＋ Add</Link>
+            <AppLink href="/manage/kids/new" className="btn btn-soft btn-sm">＋ Add</AppLink>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
             <button className={`pill-btn ${stageFilter === "all" ? "active" : ""}`} onClick={() => setStageFilter("all")}>All stages</button>
@@ -125,8 +129,8 @@ export function DashboardClient({ initial }: { initial: AppState }) {
               <p className="font-display mt-1 text-lg">{kid.name} · {STAGES.find((stage) => stage.id === kid.stage)?.years}</p>
               <p className="mt-1 text-xs muted">{selectedCharacter ? `Pal: ${selectedCharacter.name}` : "No pal chosen"}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link href={`/manage/kids/${kid.id}/edit`} className="btn btn-outline btn-sm">Edit</Link>
-                <Link href={`/manage/kids/${kid.id}/delete`} className="btn btn-danger btn-sm">Delete</Link>
+                <AppLink href={`/manage/kids/${kid.id}/edit`} className="btn btn-outline btn-sm">Edit</AppLink>
+                <AppLink href={`/manage/kids/${kid.id}/delete`} className="btn btn-danger btn-sm">Delete</AppLink>
               </div>
             </div>
           )}
@@ -190,7 +194,7 @@ export function DashboardClient({ initial }: { initial: AppState }) {
               <div className="mt-6 rounded-2xl bg-white p-8 text-center">
                 <p className="text-3xl">🧒</p>
                 <p className="mt-2 font-bold">No child profiles yet</p>
-                <Link href="/manage/kids/new" className="btn btn-primary btn-sm mt-4">Create first profile</Link>
+                <AppLink href="/manage/kids/new" className="btn btn-primary btn-sm mt-4">Create first profile</AppLink>
               </div>
             )}
           </section>
@@ -230,11 +234,11 @@ export function DashboardClient({ initial }: { initial: AppState }) {
                 { href: "/manage/puzzles", emoji: "🧩", title: "Puzzle library", body: "Custom questions and answers" },
                 { href: "/manage/characters", emoji: "🎭", title: "Characters", body: "Add your own learning pals" },
               ].map((item) => (
-                <Link key={item.href} href={item.href} className="soft-card p-4 transition hover:-translate-y-1 hover:shadow-lg">
+                <AppLink key={item.href} href={item.href} className="soft-card p-4 transition hover:-translate-y-1 hover:shadow-lg">
                   <span className="text-2xl">{item.emoji}</span>
                   <p className="font-display mt-2 text-lg">{item.title}</p>
                   <p className="text-xs muted">{item.body}</p>
-                </Link>
+                </AppLink>
               ))}
             </div>
           </section>

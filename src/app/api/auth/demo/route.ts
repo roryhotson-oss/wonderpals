@@ -8,6 +8,11 @@ function sanitizeNext(next: unknown): string {
   return next.startsWith("/") && !next.startsWith("//") ? next : "/play";
 }
 
+function appendToken(path: string, token: string): string {
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}s=${encodeURIComponent(token)}`;
+}
+
 /**
  * One-click demo (JSON POST): seeds the demo family, creates a real DB session,
  * sets the session cookie, and returns the token for cookie-blocked iframe fallback.
@@ -28,8 +33,9 @@ export async function POST(request: Request) {
 }
 
 /**
- * Direct GET /api/auth/demo?next=/play: sets the session cookie and issues a
- * relative 303 redirect so it always stays on the visitor's real origin (never 0.0.0.0).
+ * Direct GET /api/auth/demo?next=/play: creates a real DB session, sets the cookie,
+ * and redirects to the target with `?s=<token>` so both cookie-enabled and
+ * cookie-blocked preview iframes stay authenticated across page and API calls.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -37,11 +43,11 @@ export async function GET(request: Request) {
   try {
     const adult = await getDemoAdult();
     if (!adult) throw new Error("Demo account missing");
-    await createSession(adult.id);
+    const token = await createSession(adult.id);
     return new NextResponse(null, {
       status: 303,
       headers: {
-        Location: safeNext,
+        Location: appendToken(safeNext, token),
         "Cache-Control": "no-store",
       },
     });

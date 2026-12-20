@@ -5,6 +5,7 @@ import {
   getApiKey,
   getBaseUrl,
   getModelOverride,
+  providerById,
   PROVIDERS,
   type ProviderDef,
 } from "@/lib/ai-providers";
@@ -17,6 +18,8 @@ export type TutorContext = {
   stage: string;
   message: string;
   history: TutorTurn[];
+  preferredProvider?: string | null;
+  preferredModel?: string | null;
 };
 
 const BLOCKED = /\b(gore|weapon|gun|bomb|drugs?|alcohol|gambling|dating|suicide|self.?harm|kill|hate|scam|hack|password|credit card|address|phone number|violence|horror|sex)\b/i;
@@ -46,11 +49,15 @@ function systemPrompt(context: TutorContext): string {
   ].join(" ");
 }
 
-async function callOpenAICompatible(provider: ProviderDef, context: TutorContext): Promise<string | null> {
+async function callOpenAICompatible(
+  provider: ProviderDef,
+  context: TutorContext,
+  modelOverride?: string | null,
+): Promise<string | null> {
   const key = getApiKey(provider);
   if (!key) return null;
   const base = getBaseUrl(provider);
-  const model = getModelOverride(provider) || provider.defaultModel;
+  const model = modelOverride || getModelOverride(provider) || provider.defaultModel;
   const response = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -71,11 +78,11 @@ async function callOpenAICompatible(provider: ProviderDef, context: TutorContext
   return data.choices?.[0]?.message?.content?.trim() || null;
 }
 
-async function callGemini(context: TutorContext): Promise<string | null> {
+async function callGemini(context: TutorContext, modelOverride?: string | null): Promise<string | null> {
   const provider = PROVIDERS.find((p) => p.id === "gemini")!;
   const key = getApiKey(provider);
   if (!key) return null;
-  const model = getModelOverride(provider) || provider.defaultModel;
+  const model = modelOverride || getModelOverride(provider) || provider.defaultModel;
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
     {
@@ -102,11 +109,28 @@ async function callGemini(context: TutorContext): Promise<string | null> {
   return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join(" ").trim() || null;
 }
 
-async function callCloudAI(context: TutorContext): Promise<string | null> {
-  const provider = activeProvider();
+function resolveChosenProvider(context: TutorContext): { provider: ProviderDef | null; modelOverride: string | null } {
+  if (context.preferredProvider) {
+    const preferred = providerById(context.preferredProvider);
+    if (preferred && getApiKey(preferred)) {
+      return { provider: preferred, modelOverride: context.preferredModel || null };
+    }
+  }
+  const fallback = activeProvider();
+  return {
+    provider: fallback,
+    modelOverride: fallback && fallback.id === context.preferredProvider ? context.preferredModel || null : null,
+  };
+}
+
+async function callCloudAI(
+  context: TutorContext,
+  provider: ProviderDef | null,
+  modelOverride: string | null,
+): Promise<string | null> {
   if (!provider) return null;
-  if (provider.id === "gemini") return callGemini(context);
-  return callOpenAICompatible(provider, context);
+  if (provider.id === "gemini") return callGemini(context, modelOverride);
+  return callOpenAICompatible(provider, context, modelOverride);
 }
 
 const KNOWLEDGE: { terms: string[]; simple: string; older: string }[] = [
@@ -245,9 +269,9 @@ export function tutorSuggestions(subject: string, stage: string): string[] {
 export async function generateTutorReply(context: TutorContext): Promise<{ reply: string; usedAI: boolean; provider?: string }> {
   let reply: string | null = null;
   let usedAI = false;
-  const provider = activeProvider();
+  const { provider, modelOverride } = resolveChosenProvider(context);
   try {
-    reply = await callCloudAI(context);
+    reply = await callCloudAI(context, provider, modelOverride);
     usedAI = Boolean(reply);
   } catch {
     reply = null;

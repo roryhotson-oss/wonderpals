@@ -55,8 +55,12 @@ async function ensureTables() {
       name text NOT NULL,
       email text NOT NULL UNIQUE,
       password_hash text NOT NULL,
+      ai_provider text,
+      ai_model text,
       created_at timestamptz NOT NULL DEFAULT now()
     );
+    ALTER TABLE adult_users ADD COLUMN IF NOT EXISTS ai_provider text;
+    ALTER TABLE adult_users ADD COLUMN IF NOT EXISTS ai_model text;
     CREATE TABLE IF NOT EXISTS auth_sessions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       adult_id uuid NOT NULL REFERENCES adult_users(id) ON DELETE CASCADE,

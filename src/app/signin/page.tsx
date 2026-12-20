@@ -7,12 +7,15 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; demo?: string }>;
+  searchParams: Promise<{ next?: string; demo?: string; s?: string }>;
 }) {
-  const adult = await getSessionAdult();
-  const { next, demo } = await searchParams;
+  const { next, demo, s } = await searchParams;
+  const adult = await getSessionAdult({ tokenFallback: s });
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-  if (adult) redirect(safeNext);
+  if (adult) {
+    const sep = safeNext.includes("?") ? "&" : "?";
+    redirect(s ? `${safeNext}${sep}s=${encodeURIComponent(s)}` : safeNext);
+  }
   return (
     <main className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 lg:grid-cols-2 lg:py-20">
       <div className="hidden lg:block">

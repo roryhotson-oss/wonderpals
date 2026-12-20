@@ -4,50 +4,170 @@ import { useEffect } from "react";
 
 const TOKEN_KEY = "wonderpals_fallback_token";
 const BLOCKED_KEY = "wonderpals_cookie_blocked";
+const WIN_NAME_PREFIX = "__WP_SESSION__:";
 const SESSION_HEADER = "x-wonderpals-session";
 
+let memToken: string | null = null;
+let memBlocked = false;
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const fn of listeners) fn();
+}
+
+export function subscribeSession(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+function readWindowName(): { token: string | null; blocked: boolean } {
+  if (typeof window === "undefined") return { token: null, blocked: false };
+  try {
+    if (window.name && window.name.startsWith(WIN_NAME_PREFIX)) {
+      const parsed = JSON.parse(window.name.slice(WIN_NAME_PREFIX.length)) as {
+        token?: string;
+        blocked?: boolean;
+      };
+      return {
+        token: typeof parsed.token === "string" ? parsed.token : null,
+        blocked: Boolean(parsed.blocked),
+      };
+    }
+  } catch {
+    // Ignore malformed window.name
+  }
+  return { token: null, blocked: false };
+}
+
+function writeWindowName(token: string | null, blocked: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!token) {
+      if (window.name.startsWith(WIN_NAME_PREFIX)) window.name = "";
+      return;
+    }
+    window.name = `${WIN_NAME_PREFIX}${JSON.stringify({ token, blocked })}`;
+  } catch {
+    // Ignore window.name write issues
+  }
+}
+
 export function getFallbackToken(): string | null {
+  if (memToken) return memToken;
+  if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function isCookieBlockedMode(): boolean {
-  try {
-    return window.sessionStorage.getItem(BLOCKED_KEY) === "1" && Boolean(window.sessionStorage.getItem(TOKEN_KEY));
-  } catch {
-    return false;
-  }
-}
-
-export function storeFallbackSession(token: string, cookieBlocked: boolean): void {
-  try {
-    window.sessionStorage.setItem(TOKEN_KEY, token);
-    if (cookieBlocked) {
-      window.sessionStorage.setItem(BLOCKED_KEY, "1");
-    } else {
-      window.sessionStorage.removeItem(BLOCKED_KEY);
+    const s = window.sessionStorage.getItem(TOKEN_KEY);
+    if (s) {
+      memToken = s;
+      return s;
     }
   } catch {
     // Ignore storage restriction errors
   }
-}
-
-export function clearFallbackSession(): void {
   try {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.removeItem(BLOCKED_KEY);
+    const l = window.localStorage.getItem(TOKEN_KEY);
+    if (l) {
+      memToken = l;
+      return l;
+    }
   } catch {
     // Ignore storage restriction errors
   }
+  const fromName = readWindowName().token;
+  if (fromName) {
+    memToken = fromName;
+    return fromName;
+  }
+  return null;
+}
+
+export function isCookieBlockedMode(): boolean {
+  const token = getFallbackToken();
+  if (!token) return false;
+  if (memBlocked) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    if (new URLSearchParams(window.location.search).has("s")) {
+      memBlocked = true;
+      return true;
+    }
+  } catch {
+    // Ignore
+  }
+  try {
+    if (window.sessionStorage.getItem(BLOCKED_KEY) === "1") {
+      memBlocked = true;
+      return true;
+    }
+  } catch {
+    // Ignore
+  }
+  try {
+    if (window.localStorage.getItem(BLOCKED_KEY) === "1") {
+      memBlocked = true;
+      return true;
+    }
+  } catch {
+    // Ignore
+  }
+  if (readWindowName().blocked) {
+    memBlocked = true;
+    return true;
+  }
+  return false;
+}
+
+export function storeFallbackSession(token: string, cookieBlocked: boolean): void {
+  memToken = token;
+  memBlocked = cookieBlocked;
+  writeWindowName(token, cookieBlocked);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(TOKEN_KEY, token);
+      if (cookieBlocked) window.sessionStorage.setItem(BLOCKED_KEY, "1");
+      else window.sessionStorage.removeItem(BLOCKED_KEY);
+    } catch {
+      // Ignore storage restriction errors
+    }
+    try {
+      window.localStorage.setItem(TOKEN_KEY, token);
+      if (cookieBlocked) window.localStorage.setItem(BLOCKED_KEY, "1");
+      else window.localStorage.removeItem(BLOCKED_KEY);
+    } catch {
+      // Ignore storage restriction errors
+    }
+  }
+  notify();
+}
+
+export function clearFallbackSession(): void {
+  memToken = null;
+  memBlocked = false;
+  writeWindowName(null, false);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+      window.sessionStorage.removeItem(BLOCKED_KEY);
+    } catch {
+      // Ignore
+    }
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
+      window.localStorage.removeItem(BLOCKED_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+  notify();
 }
 
 export function withFallbackParam(href: string): string {
-  if (!isCookieBlockedMode()) return href;
+  if (typeof window === "undefined") return href;
   const token = getFallbackToken();
   if (!token) return href;
+  if (!isCookieBlockedMode()) return href;
   if (!href.startsWith("/") || href.startsWith("//")) return href;
   const url = new URL(href, window.location.origin);
   if (!url.searchParams.has("s")) {
@@ -56,8 +176,63 @@ export function withFallbackParam(href: string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+export function patchClientSession(): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get("s");
+    if (urlToken && urlToken !== memToken) {
+      storeFallbackSession(urlToken, true);
+    }
+  } catch {
+    // Ignore
+  }
+
+  const w = window as typeof window & { __wonderFetchPatched?: boolean };
+  if (!w.__wonderFetchPatched) {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const urlStr =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      const isLocalApi =
+        urlStr.startsWith("/api/") ||
+        urlStr.startsWith(`${window.location.origin}/api/`);
+      const isProbe = urlStr.includes("cookieOnly=1");
+      if (isLocalApi && !isProbe) {
+        const token = getFallbackToken();
+        if (token) {
+          const headers = new Headers(
+            init?.headers ?? (input instanceof Request ? input.headers : undefined),
+          );
+          if (!headers.has(SESSION_HEADER)) {
+            headers.set(SESSION_HEADER, token);
+          }
+          return originalFetch(input, { ...init, credentials: "include", headers });
+        }
+        return originalFetch(input, { ...init, credentials: "include" });
+      }
+      return originalFetch(input, init);
+    };
+    w.__wonderFetchPatched = true;
+  }
+}
+
+// Run immediately at client module evaluation so even early child effects see patched fetch & URL token.
+if (typeof window !== "undefined") {
+  patchClientSession();
+}
+
 export async function completeClientAuth(target: string, token?: string): Promise<void> {
   const safeTarget = target.startsWith("/") && !target.startsWith("//") ? target : "/play";
+  if (token) {
+    // Persist immediately before navigating or probing.
+    storeFallbackSession(token, true);
+  }
   try {
     const probe = await window.fetch("/api/auth?cookieOnly=1", {
       credentials: "include",
@@ -86,71 +261,11 @@ export async function completeClientAuth(target: string, token?: string): Promis
   window.location.assign(`${url.pathname}${url.search}${url.hash}`);
 }
 
-const PROTECTED_PREFIXES = ["/play", "/dashboard", "/manage"];
-
 export function SessionBridge() {
+  patchClientSession();
+
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlToken = params.get("s");
-    if (urlToken) {
-      storeFallbackSession(urlToken, true);
-    }
-
-    const w = window as typeof window & { __wonderFetchPatched?: boolean };
-    if (!w.__wonderFetchPatched) {
-      const originalFetch = window.fetch.bind(window);
-      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-        const urlStr =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
-        const isLocalApi =
-          urlStr.startsWith("/api/") ||
-          urlStr.startsWith(`${window.location.origin}/api/`);
-        const isProbe = urlStr.includes("cookieOnly=1");
-        if (isLocalApi && !isProbe) {
-          const token = getFallbackToken();
-          if (token) {
-            const headers = new Headers(
-              init?.headers ?? (input instanceof Request ? input.headers : undefined),
-            );
-            if (!headers.has(SESSION_HEADER)) {
-              headers.set(SESSION_HEADER, token);
-            }
-            return originalFetch(input, { ...init, credentials: "include", headers });
-          }
-          return originalFetch(input, { ...init, credentials: "include" });
-        }
-        return originalFetch(input, init);
-      };
-      w.__wonderFetchPatched = true;
-    }
-
-    function onClick(event: MouseEvent) {
-      if (!isCookieBlockedMode()) return;
-      const token = getFallbackToken();
-      if (!token) return;
-      const target = event.target as HTMLElement | null;
-      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
-      if (!anchor || anchor.target === "_blank") return;
-      const href = anchor.getAttribute("href");
-      if (!href || !href.startsWith("/") || href.startsWith("//")) return;
-      if (!PROTECTED_PREFIXES.some((prefix) => href === prefix || href.startsWith(`${prefix}/`) || href.startsWith(`${prefix}?`))) {
-        return;
-      }
-      const nextUrl = new URL(href, window.location.origin);
-      if (nextUrl.searchParams.get("s") === token) return;
-      nextUrl.searchParams.set("s", token);
-      event.preventDefault();
-      window.location.assign(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
-    }
-
-    document.addEventListener("click", onClick, true);
-    return () => {
-      document.removeEventListener("click", onClick, true);
-    };
+    patchClientSession();
   }, []);
 
   return null;

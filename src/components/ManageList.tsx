@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useState } from "react";
 import {
   STAGES,
@@ -47,14 +47,14 @@ export function ManageList({ entity, items, adultId }: { entity: EntityKind; ite
           <p className="mt-2 muted">{label.description}</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/dashboard" className="btn btn-outline btn-sm">← Dashboard</Link>
-          <Link href={`/manage/${entity}/new`} className="btn btn-primary btn-sm">＋ Create new</Link>
+          <AppLink href="/dashboard" className="btn btn-outline btn-sm">← Dashboard</AppLink>
+          <AppLink href={`/manage/${entity}/new`} className="btn btn-primary btn-sm">＋ Create new</AppLink>
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap gap-1.5">
         {(["kids", "puzzles", "characters"] as const).map((kind) => (
-          <Link key={kind} href={`/manage/${kind}`} className={`pill-btn ${kind === entity ? "active" : ""}`}>{ENTITY_LABELS[kind].emoji} {ENTITY_LABELS[kind].plural}</Link>
+          <AppLink key={kind} href={`/manage/${kind}`} className={`pill-btn ${kind === entity ? "active" : ""}`}>{ENTITY_LABELS[kind].emoji} {ENTITY_LABELS[kind].plural}</AppLink>
         ))}
       </div>
 
@@ -110,8 +110,8 @@ export function ManageList({ entity, items, adultId }: { entity: EntityKind; ite
               <div className="flex gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3">
                 {owned ? (
                   <>
-                    <Link href={`/manage/${entity}/${item.id}/edit`} className="btn btn-soft btn-sm">✏️ Edit</Link>
-                    <Link href={`/manage/${entity}/${item.id}/delete`} className="btn btn-danger btn-sm">🗑️ Delete</Link>
+                    <AppLink href={`/manage/${entity}/${item.id}/edit`} className="btn btn-soft btn-sm">✏️ Edit</AppLink>
+                    <AppLink href={`/manage/${entity}/${item.id}/delete`} className="btn btn-danger btn-sm">🗑️ Delete</AppLink>
                   </>
                 ) : (
                   <span className="text-xs font-bold muted">🔒 Built-in library item — make your own to edit it</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   DIFFICULTIES,
@@ -325,7 +325,7 @@ export function PlayClient({ initial }: { initial: AppState }) {
           <p className="text-5xl">🧒</p>
           <h1 className="font-display mt-4 text-3xl">Create an explorer first</h1>
           <p className="mt-3 muted">A grown-up needs to add a child profile before the kid zone opens.</p>
-          <Link href="/manage/kids/new" className="btn btn-primary mt-6">＋ Create child profile</Link>
+          <AppLink href="/manage/kids/new" className="btn btn-primary mt-6">＋ Create child profile</AppLink>
         </div>
       </main>
     );
@@ -393,7 +393,7 @@ export function PlayClient({ initial }: { initial: AppState }) {
           <div className="glass-card p-4 text-xs">
             <p className="font-extrabold text-purple-600">🛡️ Parent switches</p>
             <p className="mt-1 muted">{permissionOn} of {PERMISSIONS.length} features enabled for {kid.name}.</p>
-            <Link href="/dashboard" className="btn btn-outline btn-sm mt-3 w-full">Grown-up area</Link>
+            <AppLink href="/dashboard" className="btn btn-outline btn-sm mt-3 w-full">Grown-up area</AppLink>
           </div>
         </aside>
 

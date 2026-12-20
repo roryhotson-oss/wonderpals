@@ -164,6 +164,7 @@ export type ProviderStatus = {
   keyEnv: string;
   keyUrl: string;
   defaultModel: string;
+  defaultModels: string[];
   activeModel: string;
   blurb: string;
 };
@@ -179,6 +180,7 @@ export function providerStatuses(): ProviderStatus[] {
       keyEnv: p.envKey,
       keyUrl: p.keyUrl,
       defaultModel: p.defaultModel,
+      defaultModels: p.defaultModels,
       activeModel: getModelOverride(p) || p.defaultModel,
       blurb: p.blurb,
     };

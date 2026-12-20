@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ENTITY_LABELS } from "@/lib/manage";
 import type { EntityKind } from "@/lib/constants";
-import { withFallbackParam } from "@/components/SessionBridge";
+import { isCookieBlockedMode, withFallbackParam } from "@/components/SessionBridge";
 
 export function DeleteConfirm({ entity, id, name, warning }: { entity: EntityKind; id: string; name: string; warning: string }) {
   const router = useRouter();
@@ -20,8 +20,13 @@ export function DeleteConfirm({ entity, id, name, warning }: { entity: EntityKin
       const response = await fetch(`/api/manage/${entity}/${id}`, { method: "DELETE" });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not delete");
-      router.push(withFallbackParam(`/manage/${entity}`));
-      router.refresh();
+      const target = withFallbackParam(`/manage/${entity}`);
+      if (isCookieBlockedMode()) {
+        window.location.assign(target);
+      } else {
+        router.push(target);
+        router.refresh();
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete");
       setLoading(false);
@@ -38,7 +43,7 @@ export function DeleteConfirm({ entity, id, name, warning }: { entity: EntityKin
         {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p>}
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <button className="btn btn-danger" onClick={remove} disabled={loading}>{loading ? "Deleting…" : "Yes, delete it"}</button>
-          <Link href={`/manage/${entity}`} className="btn btn-outline">Keep it</Link>
+          <AppLink href={`/manage/${entity}`} className="btn btn-outline">Keep it</AppLink>
         </div>
       </div>
     </main>

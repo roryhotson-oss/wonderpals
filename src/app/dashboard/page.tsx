@@ -13,8 +13,22 @@ export default async function DashboardPage({
   searchParams: Promise<{ s?: string; demo?: string }>;
 }) {
   const { s, demo } = await searchParams;
-  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
-  if (!adult) redirect("/signin?next=/dashboard");
+  const adult = await getSessionAdult({ tokenFallback: s });
+  if (!adult) {
+    if (demo === "1") redirect("/api/auth/demo?next=/dashboard");
+    redirect("/signin?next=/dashboard");
+  }
   const state = await loadState(adult);
-  return <DashboardClient initial={state} />;
+  return (
+    <>
+      <DashboardClient initial={state} />
+      <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6">
+        <AiSettings
+          initialProviders={providerStatuses()}
+          savedProvider={adult.aiProvider ?? null}
+          savedModel={adult.aiModel ?? null}
+        />
+      </div>
+    </>
+  );
 }

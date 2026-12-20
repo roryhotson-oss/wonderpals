@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { adultUsers } from "@/db/schema";
 import { getSessionAdult } from "@/lib/auth";
 import { fetchProviderModels, providerById, providerStatuses } from "@/lib/ai-providers";
 
@@ -16,7 +19,11 @@ export async function GET(request: Request) {
   const key = url.searchParams.get("key") ?? "";
 
   if (!provider) {
-    return Response.json({ providers: providerStatuses() });
+    return Response.json({
+      providers: providerStatuses(),
+      savedProvider: adult.aiProvider ?? null,
+      savedModel: adult.aiModel ?? null,
+    });
   }
 
   const def = providerById(provider);
@@ -26,8 +33,6 @@ export async function GET(request: Request) {
 
   const result = await fetchProviderModels(provider, key);
   if (!result) {
-    // No key configured yet — still return the built-in model list so the
-    // dropdown is populated and the parent can see available models.
     return Response.json({
       provider,
       models: def.defaultModels,
@@ -36,4 +41,30 @@ export async function GET(request: Request) {
     });
   }
   return Response.json({ provider, ...result });
+}
+
+/**
+ * POST /api/ai/models — save the parent's chosen provider ID and model ID
+ * (no API key is stored in the database; keys always come from server env vars).
+ */
+export async function POST(request: Request) {
+  const adult = await getSessionAdult();
+  if (!adult) return Response.json({ error: "Parent sign-in required" }, { status: 401 });
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const providerId = typeof body.provider === "string" ? body.provider.trim() : "";
+  const modelId = typeof body.model === "string" ? body.model.trim().slice(0, 140) : "";
+
+  const def = providerById(providerId);
+  if (!def) {
+    return Response.json({ error: "Unknown AI provider." }, { status: 400 });
+  }
+  const chosenModel = modelId || def.defaultModel;
+
+  await db
+    .update(adultUsers)
+    .set({ aiProvider: def.id, aiModel: chosenModel })
+    .where(eq(adultUsers.id, adult.id));
+
+  return Response.json({ ok: true, provider: def.id, model: chosenModel });
 }

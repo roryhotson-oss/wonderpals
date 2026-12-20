@@ -10,21 +10,43 @@ export const COOKIE_NAME = "wonderpals_session";
 export const SESSION_HEADER = "x-wonderpals-session";
 const SESSION_DAYS = 30;
 
-export type SessionAdult = { id: string; name: string; email: string };
+export type SessionAdult = {
+  id: string;
+  name: string;
+  email: string;
+  aiProvider?: string | null;
+  aiModel?: string | null;
+};
 
 async function isHttpsRequest(): Promise<boolean> {
   const h = await headers();
   const forwarded = (h.get("x-forwarded-proto") ?? "").split(",")[0]?.trim().toLowerCase();
   if (forwarded === "https") return true;
-  if (forwarded === "http") return false;
   const origin = h.get("origin") ?? h.get("referer") ?? "";
-  return origin.startsWith("https://");
+  if (origin.startsWith("https://")) return true;
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").toLowerCase();
+  if (
+    host &&
+    !host.startsWith("localhost") &&
+    !host.startsWith("127.0.0.1") &&
+    !host.startsWith("0.0.0.0") &&
+    !host.startsWith("[::1]")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 async function lookupToken(token: string | null | undefined): Promise<SessionAdult | null> {
   if (!token) return null;
   const [row] = await db
-    .select({ id: adultUsers.id, name: adultUsers.name, email: adultUsers.email })
+    .select({
+      id: adultUsers.id,
+      name: adultUsers.name,
+      email: adultUsers.email,
+      aiProvider: adultUsers.aiProvider,
+      aiModel: adultUsers.aiModel,
+    })
     .from(authSessions)
     .innerJoin(adultUsers, eq(authSessions.adultId, adultUsers.id))
     .where(and(eq(authSessions.token, token), gt(authSessions.expiresAt, new Date())))
@@ -35,7 +57,13 @@ async function lookupToken(token: string | null | undefined): Promise<SessionAdu
 export async function getDemoAdult(): Promise<SessionAdult | null> {
   await ensureSeed();
   const [adult] = await db
-    .select({ id: adultUsers.id, name: adultUsers.name, email: adultUsers.email })
+    .select({
+      id: adultUsers.id,
+      name: adultUsers.name,
+      email: adultUsers.email,
+      aiProvider: adultUsers.aiProvider,
+      aiModel: adultUsers.aiModel,
+    })
     .from(adultUsers)
     .where(eq(adultUsers.email, DEMO_EMAIL))
     .limit(1);
@@ -45,7 +73,6 @@ export async function getDemoAdult(): Promise<SessionAdult | null> {
 export async function getSessionAdult(options?: {
   cookieOnly?: boolean;
   tokenFallback?: string | null;
-  allowDemoQuery?: boolean;
 }): Promise<SessionAdult | null> {
   await ensureSeed();
   const jar = await cookies();
@@ -62,10 +89,6 @@ export async function getSessionAdult(options?: {
     if (options?.tokenFallback) {
       const fromFallback = await lookupToken(options.tokenFallback);
       if (fromFallback) return fromFallback;
-    }
-
-    if (options?.allowDemoQuery) {
-      return getDemoAdult();
     }
   }
 

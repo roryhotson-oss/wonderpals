@@ -11,8 +11,11 @@ export default async function PlayPage({
   searchParams: Promise<{ s?: string; demo?: string }>;
 }) {
   const { s, demo } = await searchParams;
-  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
-  if (!adult) redirect("/signin?next=/play");
+  const adult = await getSessionAdult({ tokenFallback: s });
+  if (!adult) {
+    if (demo === "1") redirect("/api/auth/demo?next=/play");
+    redirect("/signin?next=/play");
+  }
   const state = await loadState(adult);
   return <PlayClient initial={state} />;
 }

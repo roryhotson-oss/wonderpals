@@ -12,6 +12,8 @@ export const adultUsers = pgTable("adult_users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  aiProvider: text("ai_provider"),
+  aiModel: text("ai_model"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

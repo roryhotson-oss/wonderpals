@@ -16,8 +16,11 @@ export default async function DeleteItemPage({
 }) {
   const [{ entity, id }, { s, demo }] = await Promise.all([params, searchParams]);
   if (!isEntity(entity)) notFound();
-  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
-  if (!adult) redirect(`/signin?next=/manage/${entity}/${id}/delete`);
+  const adult = await getSessionAdult({ tokenFallback: s });
+  if (!adult) {
+    if (demo === "1") redirect(`/api/auth/demo?next=/manage/${entity}/${id}/delete`);
+    redirect(`/signin?next=/manage/${entity}/${id}/delete`);
+  }
   const state = await loadState(adult);
   const items: (Kid | Puzzle | Character)[] =
     entity === "kids" ? state.kids : entity === "puzzles" ? state.puzzles : state.characters;

@@ -75,7 +75,16 @@ export async function POST(request: Request) {
     }));
 
     const { reply, usedAI, provider } = safe
-      ? await generateTutorReply({ kid, character: activeCharacter, subject, stage, message, history })
+      ? await generateTutorReply({
+          kid,
+          character: activeCharacter,
+          subject,
+          stage,
+          message,
+          history,
+          preferredProvider: adult.aiProvider,
+          preferredModel: adult.aiModel,
+        })
       : { reply: "Let's keep our chat safe and cheerful! I can help with maths, words, science, puzzles or a story instead. What shall we explore?", usedAI: false, provider: undefined as string | undefined };
 
     await db.insert(chatMessages).values({ adultId: adult.id, kidId: kid.id, characterId: activeCharacter?.id ?? null, role: "assistant", content: reply, subject, source: "text" });

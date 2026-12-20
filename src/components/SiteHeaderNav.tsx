@@ -3,19 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SessionAdult } from "@/lib/auth";
+import { AppLink } from "@/components/AppLink";
 import { DemoButton } from "@/components/DemoButton";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getFallbackToken } from "@/components/SessionBridge";
 
 export function SiteHeaderNav({ initialAdult }: { initialAdult: SessionAdult | null }) {
-  const [adult, setAdult] = useState<SessionAdult | null>(initialAdult);
+  const [clientAdult, setClientAdult] = useState<SessionAdult | null>(null);
+  const adult = initialAdult ?? clientAdult;
 
   useEffect(() => {
-    setAdult(initialAdult);
-  }, [initialAdult]);
-
-  useEffect(() => {
-    if (adult) return;
+    if (initialAdult) return;
     const token = getFallbackToken();
     if (!token) return;
     let cancelled = false;
@@ -26,20 +24,20 @@ export function SiteHeaderNav({ initialAdult }: { initialAdult: SessionAdult | n
     })
       .then((res) => res.json())
       .then((data: { adult?: SessionAdult | null }) => {
-        if (!cancelled && data.adult) setAdult(data.adult);
+        if (!cancelled && data.adult) setClientAdult(data.adult);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [adult]);
+  }, [initialAdult]);
 
   if (adult) {
     return (
       <nav className="ml-auto flex items-center gap-1.5 text-sm font-bold sm:gap-2">
-        <Link className="btn btn-soft btn-sm hidden sm:inline-flex" href="/play">🎮 Kid zone</Link>
-        <Link className="btn btn-outline btn-sm" href="/dashboard">🛡️ Parent</Link>
-        <Link className="btn btn-outline btn-sm hidden md:inline-flex" href="/manage/kids">⚙️ Manage</Link>
+        <AppLink className="btn btn-soft btn-sm hidden sm:inline-flex" href="/play">🎮 Kid zone</AppLink>
+        <AppLink className="btn btn-outline btn-sm" href="/dashboard">🛡️ Parent</AppLink>
+        <AppLink className="btn btn-outline btn-sm hidden md:inline-flex" href="/manage/kids">⚙️ Manage</AppLink>
         <Link className="btn btn-outline btn-sm hidden sm:inline-flex" href="/deploy">📦 GitHub</Link>
         <span className="hidden text-xs font-semibold text-slate-500 lg:inline">{adult.name}</span>
         <SignOutButton />

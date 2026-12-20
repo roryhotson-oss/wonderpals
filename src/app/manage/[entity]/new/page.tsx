@@ -15,8 +15,11 @@ export default async function NewItemPage({
 }) {
   const [{ entity }, { s, demo }] = await Promise.all([params, searchParams]);
   if (!isEntity(entity)) notFound();
-  const adult = await getSessionAdult({ tokenFallback: s, allowDemoQuery: demo === "1" });
-  if (!adult) redirect(`/signin?next=/manage/${entity}/new`);
+  const adult = await getSessionAdult({ tokenFallback: s });
+  if (!adult) {
+    if (demo === "1") redirect(`/api/auth/demo?next=/manage/${entity}/new`);
+    redirect(`/signin?next=/manage/${entity}/new`);
+  }
   const state = await loadState(adult);
   return <ManageForm entity={entity} characters={state.characters} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/AppLink";
+import { isCookieBlockedMode, withFallbackParam } from "@/components/SessionBridge";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -15,7 +16,6 @@ import {
   type SubjectId,
 } from "@/lib/constants";
 import { ENTITY_LABELS } from "@/lib/manage";
-import { withFallbackParam } from "@/components/SessionBridge";
 
 const CHARACTER_IMAGES = [
   "/characters/buster.jpg",
@@ -77,8 +77,13 @@ export function ManageForm({ entity, item, characters }: { entity: EntityKind; i
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not save");
-      router.push(withFallbackParam(`/manage/${entity}`));
-      router.refresh();
+      const target = withFallbackParam(`/manage/${entity}`);
+      if (isCookieBlockedMode()) {
+        window.location.assign(target);
+      } else {
+        router.push(target);
+        router.refresh();
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save");
       setLoading(false);
@@ -87,7 +92,7 @@ export function ManageForm({ entity, item, characters }: { entity: EntityKind; i
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link href={`/manage/${entity}`} className="text-sm font-bold text-purple-600">← Back to {label.plural.toLowerCase()}</Link>
+      <AppLink href={`/manage/${entity}`} className="text-sm font-bold text-purple-600">← Back to {label.plural.toLowerCase()}</AppLink>
       <div className="glass-card mt-5 p-6 sm:p-8">
         <span className="chip">{label.emoji} {isEdit ? "Edit item" : "Create item"}</span>
         <h1 className="font-display mt-3 text-3xl">{isEdit ? `Edit ${label.singular.toLowerCase()}` : `New ${label.singular.toLowerCase()}`}</h1>
@@ -181,7 +186,7 @@ export function ManageForm({ entity, item, characters }: { entity: EntityKind; i
           {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p>}
           <div className="flex flex-wrap gap-3 pt-2">
             <button className="btn btn-primary" disabled={loading}>{loading ? "Saving…" : isEdit ? "💾 Save changes" : "✨ Create item"}</button>
-            <Link href={`/manage/${entity}`} className="btn btn-outline">Cancel</Link>
+            <AppLink href={`/manage/${entity}`} className="btn btn-outline">Cancel</AppLink>
           </div>
         </form>
       </div>
