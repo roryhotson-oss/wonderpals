@@ -1,5 +1,5 @@
 import { getSessionAdult } from "@/lib/auth";
-import { fetchProviderModels, providerStatuses } from "@/lib/ai-providers";
+import { fetchProviderModels, providerById, providerStatuses } from "@/lib/ai-providers";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,21 @@ export async function GET(request: Request) {
     return Response.json({ providers: providerStatuses() });
   }
 
+  const def = providerById(provider);
+  if (!def) {
+    return Response.json({ error: "Unknown provider." }, { status: 400 });
+  }
+
   const result = await fetchProviderModels(provider, key);
   if (!result) {
-    return Response.json({ error: "Unknown provider or no API key configured for it." }, { status: 400 });
+    // No key configured yet — still return the built-in model list so the
+    // dropdown is populated and the parent can see available models.
+    return Response.json({
+      provider,
+      models: def.defaultModels,
+      source: "default",
+      error: `No ${def.envKey} configured yet. Showing built-in models — paste a key to load the live list.`,
+    });
   }
   return Response.json({ provider, ...result });
 }
