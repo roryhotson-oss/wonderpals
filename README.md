@@ -46,7 +46,7 @@ git init
 git add .
 git commit -m "WonderPals: safe AI learning pals for kids"
 git branch -M main
-git remote add origin https://github.com/<you>/<repo>.git
+git remote add origin https://github.com/roryhotson/wonderpals.git
 git push -u origin main
 ```
 

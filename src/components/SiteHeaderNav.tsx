@@ -40,6 +40,7 @@ export function SiteHeaderNav({ initialAdult }: { initialAdult: SessionAdult | n
         <Link className="btn btn-soft btn-sm hidden sm:inline-flex" href="/play">🎮 Kid zone</Link>
         <Link className="btn btn-outline btn-sm" href="/dashboard">🛡️ Parent</Link>
         <Link className="btn btn-outline btn-sm hidden md:inline-flex" href="/manage/kids">⚙️ Manage</Link>
+        <Link className="btn btn-outline btn-sm hidden sm:inline-flex" href="/deploy">📦 GitHub</Link>
         <span className="hidden text-xs font-semibold text-slate-500 lg:inline">{adult.name}</span>
         <SignOutButton />
       </nav>
@@ -48,7 +49,7 @@ export function SiteHeaderNav({ initialAdult }: { initialAdult: SessionAdult | n
 
   return (
     <nav className="ml-auto flex items-center gap-1.5 text-sm font-bold sm:gap-2">
-      <Link className="btn btn-outline btn-sm hidden sm:inline-flex" href="/#features">Explore</Link>
+      <Link className="btn btn-outline btn-sm hidden sm:inline-flex" href="/deploy">📦 GitHub</Link>
       <DemoButton next="/play" className="btn btn-sunny btn-sm">🚀 Try demo</DemoButton>
       <Link className="btn btn-primary btn-sm" href="/signin">Parent sign in</Link>
     </nav>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { db } from "@/db";
+import { db, pool } from "@/db";
 import { adultUsers, characters, kidProfiles, puzzles } from "@/db/schema";
 import { eq, isNull } from "drizzle-orm";
 import { STAGES, stageForAge } from "@/lib/constants";
@@ -48,7 +48,97 @@ const seedCharacters = [
   },
 ];
 
+async function ensureTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS adult_users (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      name text NOT NULL,
+      email text NOT NULL UNIQUE,
+      password_hash text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS auth_sessions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid NOT NULL REFERENCES adult_users(id) ON DELETE CASCADE,
+      token text NOT NULL UNIQUE,
+      expires_at timestamptz NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS kid_profiles (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid NOT NULL REFERENCES adult_users(id) ON DELETE CASCADE,
+      name text NOT NULL,
+      age integer NOT NULL DEFAULT 7,
+      stage text NOT NULL DEFAULT 'early',
+      character_id uuid,
+      xp integer NOT NULL DEFAULT 0,
+      daily_minutes integer NOT NULL DEFAULT 30,
+      ai_chat_enabled boolean NOT NULL DEFAULT true,
+      voice_input_enabled boolean NOT NULL DEFAULT true,
+      voice_output_enabled boolean NOT NULL DEFAULT true,
+      puzzles_enabled boolean NOT NULL DEFAULT true,
+      maths_enabled boolean NOT NULL DEFAULT true,
+      english_enabled boolean NOT NULL DEFAULT true,
+      science_enabled boolean NOT NULL DEFAULT true,
+      logic_enabled boolean NOT NULL DEFAULT true,
+      character_switch_enabled boolean NOT NULL DEFAULT true,
+      safe_mode boolean NOT NULL DEFAULT true,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS characters (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid REFERENCES adult_users(id) ON DELETE CASCADE,
+      slug text NOT NULL UNIQUE,
+      name text NOT NULL,
+      tagline text NOT NULL DEFAULT 'Curious learning buddy',
+      image_url text NOT NULL DEFAULT '/characters/buster.jpg',
+      color text NOT NULL DEFAULT '#fbbf24',
+      accent text NOT NULL DEFAULT '#f59e0b',
+      voice_pitch integer NOT NULL DEFAULT 1,
+      is_active boolean NOT NULL DEFAULT true,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS puzzles (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid REFERENCES adult_users(id) ON DELETE CASCADE,
+      slug text NOT NULL UNIQUE,
+      title text NOT NULL,
+      subject text NOT NULL DEFAULT 'maths',
+      stage text NOT NULL DEFAULT 'early',
+      difficulty text NOT NULL DEFAULT 'starter',
+      prompt text NOT NULL,
+      choices text[] NOT NULL,
+      correct_answer text NOT NULL,
+      explanation text NOT NULL DEFAULT 'Great thinking!',
+      is_active boolean NOT NULL DEFAULT true,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid NOT NULL REFERENCES adult_users(id) ON DELETE CASCADE,
+      kid_id uuid NOT NULL REFERENCES kid_profiles(id) ON DELETE CASCADE,
+      character_id uuid,
+      role text NOT NULL,
+      content text NOT NULL,
+      subject text NOT NULL DEFAULT 'general',
+      source text NOT NULL DEFAULT 'text',
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS puzzle_attempts (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      adult_id uuid NOT NULL REFERENCES adult_users(id) ON DELETE CASCADE,
+      kid_id uuid NOT NULL REFERENCES kid_profiles(id) ON DELETE CASCADE,
+      puzzle_id uuid NOT NULL REFERENCES puzzles(id) ON DELETE CASCADE,
+      answer text NOT NULL,
+      correct boolean NOT NULL DEFAULT false,
+      xp_earned integer NOT NULL DEFAULT 0,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+}
+
 async function runSeed() {
+  await ensureTables();
   const [insertedAdult] = await db
     .insert(adultUsers)
     .values({ name: "Alex Morgan", email: DEMO_EMAIL, passwordHash: hashPassword(DEMO_PASSWORD) })
