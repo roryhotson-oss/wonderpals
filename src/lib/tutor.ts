@@ -1,5 +1,13 @@
 import type { Character, Kid } from "@/lib/constants";
 import { stageLabel, subjectLabel } from "@/lib/constants";
+import {
+  activeProvider,
+  getApiKey,
+  getBaseUrl,
+  getModelOverride,
+  PROVIDERS,
+  type ProviderDef,
+} from "@/lib/ai-providers";
 
 export type TutorTurn = { role: "user" | "assistant"; content: string };
 export type TutorContext = {
@@ -38,15 +46,16 @@ function systemPrompt(context: TutorContext): string {
   ].join(" ");
 }
 
-async function callOpenAI(context: TutorContext): Promise<string | null> {
-  const key = process.env.OPENAI_API_KEY;
+async function callOpenAICompatible(provider: ProviderDef, context: TutorContext): Promise<string | null> {
+  const key = getApiKey(provider);
   if (!key) return null;
-  const base = (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
+  const base = getBaseUrl(provider);
+  const model = getModelOverride(provider) || provider.defaultModel;
   const response = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+      model,
       temperature: 0.7,
       max_tokens: 260,
       messages: [
@@ -63,9 +72,10 @@ async function callOpenAI(context: TutorContext): Promise<string | null> {
 }
 
 async function callGemini(context: TutorContext): Promise<string | null> {
-  const key = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
+  const provider = PROVIDERS.find((p) => p.id === "gemini")!;
+  const key = getApiKey(provider);
   if (!key) return null;
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.0-flash";
+  const model = getModelOverride(provider) || provider.defaultModel;
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
     {
@@ -90,6 +100,13 @@ async function callGemini(context: TutorContext): Promise<string | null> {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
   return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join(" ").trim() || null;
+}
+
+async function callCloudAI(context: TutorContext): Promise<string | null> {
+  const provider = activeProvider();
+  if (!provider) return null;
+  if (provider.id === "gemini") return callGemini(context);
+  return callOpenAICompatible(provider, context);
 }
 
 const KNOWLEDGE: { terms: string[]; simple: string; older: string }[] = [
@@ -225,11 +242,12 @@ export function tutorSuggestions(subject: string, stage: string): string[] {
   return [extra[subject] ?? extra.general!, ...base.slice(0, 3)];
 }
 
-export async function generateTutorReply(context: TutorContext): Promise<{ reply: string; usedAI: boolean }> {
+export async function generateTutorReply(context: TutorContext): Promise<{ reply: string; usedAI: boolean; provider?: string }> {
   let reply: string | null = null;
   let usedAI = false;
+  const provider = activeProvider();
   try {
-    reply = (await callOpenAI(context)) ?? (await callGemini(context));
+    reply = await callCloudAI(context);
     usedAI = Boolean(reply);
   } catch {
     reply = null;
@@ -238,5 +256,5 @@ export async function generateTutorReply(context: TutorContext): Promise<{ reply
     reply = localReply(context);
     usedAI = false;
   }
-  return { reply: sanitize(reply), usedAI };
+  return { reply: sanitize(reply), usedAI, provider: usedAI && provider ? provider.label : undefined };
 }

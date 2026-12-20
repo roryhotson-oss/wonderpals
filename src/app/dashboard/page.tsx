@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { AiSettings } from "@/components/AiSettings";
 import { DashboardClient } from "@/components/DashboardClient";
 import { getSessionAdult } from "@/lib/auth";
+import { providerStatuses } from "@/lib/ai-providers";
 import { loadState } from "@/lib/state";
 
 export const dynamic = "force-dynamic";

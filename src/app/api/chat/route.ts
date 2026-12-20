@@ -74,9 +74,9 @@ export async function POST(request: Request) {
       content: turn.content,
     }));
 
-    const { reply, usedAI } = safe
+    const { reply, usedAI, provider } = safe
       ? await generateTutorReply({ kid, character: activeCharacter, subject, stage, message, history })
-      : { reply: "Let's keep our chat safe and cheerful! I can help with maths, words, science, puzzles or a story instead. What shall we explore?", usedAI: false };
+      : { reply: "Let's keep our chat safe and cheerful! I can help with maths, words, science, puzzles or a story instead. What shall we explore?", usedAI: false, provider: undefined as string | undefined };
 
     await db.insert(chatMessages).values({ adultId: adult.id, kidId: kid.id, characterId: activeCharacter?.id ?? null, role: "assistant", content: reply, subject, source: "text" });
     await db.update(kidProfiles).set({ xp: kid.xp + 2 }).where(eq(kidProfiles.id, kid.id));
@@ -87,6 +87,7 @@ export async function POST(request: Request) {
       character: activeCharacter,
       suggestions: tutorSuggestions(subject, stage),
       usedAI,
+      provider,
     });
   } catch {
     return Response.json({ error: "The learning pal could not answer right now." }, { status: 500 });

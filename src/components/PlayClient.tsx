@@ -48,6 +48,7 @@ export function PlayClient({ initial }: { initial: AppState }) {
   const [notice, setNotice] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [usedAI, setUsedAI] = useState<boolean | null>(null);
+  const [providerLabel, setProviderLabel] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [puzzleCursor, setPuzzleCursor] = useState(0);
@@ -147,7 +148,7 @@ export function PlayClient({ initial }: { initial: AppState }) {
         body: JSON.stringify({ kidId: kid.id, message: trimmed, subject, stage, characterId: character?.id, source }),
       });
       const data = (await response.json()) as {
-        reply?: string; error?: string; voiceEnabled?: boolean; suggestions?: string[]; usedAI?: boolean;
+        reply?: string; error?: string; voiceEnabled?: boolean; suggestions?: string[]; usedAI?: boolean; provider?: string;
       };
       if (!response.ok || !data.reply) throw new Error(data.error ?? "No reply");
       const aiMessage: ChatMessage = {
@@ -158,6 +159,7 @@ export function PlayClient({ initial }: { initial: AppState }) {
       setMessages((previous) => [...previous, aiMessage]);
       setSuggestions(data.suggestions ?? []);
       setUsedAI(data.usedAI ?? false);
+      setProviderLabel(data.provider ?? null);
       setKids((previous) => previous.map((item) => item.id === kid.id ? { ...item, xp: item.xp + 2 } : item));
       if (data.voiceEnabled && kid.voiceOutputEnabled) {
         const spoken = speakText(data.reply, character?.voicePitch ?? 1, () => setAvatarMode("idle"));

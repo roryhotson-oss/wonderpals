@@ -5,7 +5,8 @@ A full-stack, voice-first AI learning companion for children **ages 5–15** (in
 ## Features
 
 - **On-screen avatar mascot** — Buster (default), Nova, Pip & Ember. The character floats, listens, thinks and talks with animated states.
-- **Full voice AI** — browser speech recognition + spoken answers (speech synthesis), with a microphone-recording transcription fallback. Optional OpenAI/Gemini keys upgrade the tutor; a built-in offline tutor always works.
+- **Full voice AI** — browser speech recognition + spoken answers (speech synthesis), with a microphone-recording transcription fallback. Optional cloud AI keys upgrade the tutor; a built-in offline tutor always works.
+- **Multi-provider AI** — **OpenAI, Mistral AI, NVIDIA NIM, Groq and Google Gemini** are all supported. In the parent dashboard (🤖 AI provider & models), pick a provider, paste its API key, and a **live dropdown of that provider's available models** appears — choose any model and set it via env var.
 - **Character choice** — kids can switch pals (parent can lock this).
 - **Filters** — subject (Maths, English, Science, Logic, Curiosity), stage of years (ages 5–7 → 12–15), and difficulty.
 - **Puzzles & XP** — seeded library + “Surprise me” generator, instant explanations, stored attempts, levels and badges.
